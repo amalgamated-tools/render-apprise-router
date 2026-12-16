@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../schema/routing.schema.json
+#
+# Each rule matches events with glob patterns and sends them to Apprise tags.
+# Every matching rule fires, in order, until a rule with `stop: true`.
+# A tag gets at most one message per event, and so does each Apprise URL.
+#
+# Template placeholders: {type} {status} {service_name} {service_id} {event_id}
+# {timestamp} {dashboard_url} {details[...]}  (dashboard_url and details need RENDER_API_KEY)
+
+defaults:
+  title: "[{service_name}] {type} {status}"
+  notify_type: info
+
+rules:
+  - name: deploy-failed
+    match: { type: [build_ended, deploy_ended, pre_deploy_ended], status: failed }
+    tags: [alerts, deploys]
+    notify_type: failure
+
+  - name: outages
+    match:
+      type: [server_failed, server_hardware_failure, image_pull_failed, key_value_unhealthy, postgres_unavailable, "*_failed"]
+    tags: [alerts]
+    notify_type: failure
+
+  - name: cron-failed
+    match: { type: [cron_job_run_ended, job_run_ended], status: failed }
+    tags: [alerts]
+    notify_type: warning
+
+  - name: autoscaling
+    match: { type: autoscaling_ended }
+    tags: [deploys]
+    body: "Scaled from {details[fromInstances]} to {details[toInstances]} instances\n{dashboard_url}"
+
+  - name: prod-deploys
+    match: { type: deploy_ended, status: succeeded, service: "prod-*" }
+    tags: [deploys]
+    notify_type: success

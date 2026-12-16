@@ -1,0 +1,9 @@
+# Apprise config (https://github.com/caronc/apprise/wiki/config_yaml).
+# Real URLs contain secrets: store this as a Render secret file, not in git.
+# The tags here are the ones routing.yml sends to.
+version: 1
+urls:
+  - ntfy://ntfy.sh/replace-with-your-topic:
+      - tag: alerts
+  - json://localhost:8000/deploys:
+      - tag: deploys

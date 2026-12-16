@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "Defaults": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "default": "[{service_name}] {type} {status}",
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "default": "Event: {type} {status}\nService: {service_name} ({service_id})\nTime: {timestamp}\n{dashboard_url}",
+          "title": "Body",
+          "type": "string"
+        },
+        "notify_type": {
+          "$ref": "#/$defs/NotifyType",
+          "default": "info"
+        }
+      },
+      "title": "Defaults",
+      "type": "object"
+    },
+    "Match": {
+      "additionalProperties": false,
+      "description": "Glob patterns (fnmatch). A field that is left out matches anything.\n\nA list means \"any of these patterns\".",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Service name glob",
+          "title": "Service"
+        },
+        "service_id": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Id"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        }
+      },
+      "title": "Match",
+      "type": "object"
+    },
+    "NotifyType": {
+      "enum": [
+        "info",
+        "success",
+        "warning",
+        "failure"
+      ],
+      "title": "NotifyType",
+      "type": "string"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "match": {
+          "$ref": "#/$defs/Match"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Tags",
+          "type": "array"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "body": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body"
+        },
+        "notify_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NotifyType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stop": {
+          "default": false,
+          "description": "Stop evaluating later rules when this one matches",
+          "title": "Stop",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tags"
+      ],
+      "title": "Rule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "defaults": {
+      "$ref": "#/$defs/Defaults"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "minItems": 1,
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rules"
+  ],
+  "title": "render-apprise-router routing config",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -1,0 +1,26 @@
+# Blueprint for render-apprise-router. Render asks for the `sync: false` values at setup.
+services:
+  - type: web
+    name: render-apprise-router
+    runtime: docker
+    region: virginia
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      # From the webhook's settings page in the Render Dashboard (starts with whsec_).
+      - key: RENDER_WEBHOOK_SECRET
+        sync: false
+      # Apprise targets, e.g. "alerts=ntfy://ntfy.sh/my-topic oncall,deploys=slack://...".
+      # Or leave empty and add a secret file named apprise.yml, then set
+      # APPRISE_CONFIG_PATH=/etc/secrets/apprise.yml.
+      - key: APPRISE_URLS
+        sync: false
+      # Optional. Points at a routing file in the repo or a secret file. Unset = built-in rules.
+      - key: ROUTING_PATH
+        value: examples/routing.yml
+      # Optional. Adds event details and dashboard links to messages.
+      - key: RENDER_API_KEY
+        sync: false
+      # Optional. Turns on /admin/config and /admin/simulate.
+      - key: ROUTER_ADMIN_TOKEN
+        generateValue: true
