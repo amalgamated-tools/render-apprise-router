@@ -117,13 +117,18 @@ class Notifier:
                 for t in targets:
                     ap.add(t.plugin)
                 try:
-                    result["ok"] = bool(
-                        ap.notify(
-                            body=route.body or route.title,
-                            title=route.title,
-                            notify_type=_NOTIFY_TYPES[route.notify_type],
+                    # Capture Apprise's warnings so a failed send says why (e.g. HTTP 429).
+                    with apprise.LogCapture(level=logging.WARNING) as captured:
+                        result["ok"] = bool(
+                            ap.notify(
+                                body=route.body or route.title,
+                                title=route.title,
+                                notify_type=_NOTIFY_TYPES[route.notify_type],
+                            )
                         )
-                    )
+                    if not result["ok"]:
+                        problems = [line.strip() for line in captured.getvalue().splitlines() if line.strip()]
+                        result["error"] = "; ".join(problems) or "Apprise reported a failed send"
                 except Exception as e:  # a broken target must not break the others
                     log.exception("apprise notify failed for rule %s", route.rule)
                     result["ok"] = False

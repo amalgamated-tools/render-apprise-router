@@ -35,13 +35,14 @@ class Catcher:
 
     def __init__(self):
         self.received: list[tuple[str, dict]] = []
+        self.status = 200
         catcher = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
                 length = int(self.headers.get("content-length", 0))
                 catcher.received.append((self.path, json.loads(self.rfile.read(length) or b"{}")))
-                self.send_response(200)
+                self.send_response(catcher.status)
                 self.end_headers()
 
             def log_message(self, *args):

@@ -99,3 +99,14 @@ def test_dry_run_sends_nothing(catcher):
     with TestClient(create_app(load_config(env))) as c:
         assert post(c, event()).status_code == 202
     assert catcher.received == []
+
+
+def test_failed_send_reports_reason(catcher):
+    from render_apprise_router.notify import Notifier
+    from render_apprise_router.rules import Route
+
+    catcher.status = 429
+    n = Notifier.load(urls=f"alerts={catcher.url('a')}")
+    [result] = n.send([Route(rule="r", tags=["alerts"], title="t", body="b", notify_type="failure")])
+    assert result["ok"] is False
+    assert "429" in result["error"]
