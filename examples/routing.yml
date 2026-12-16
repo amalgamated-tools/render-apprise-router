@@ -5,15 +5,15 @@
 # A tag gets at most one message per event, and so does each Apprise URL.
 #
 # Template placeholders: {type} {status} {service_name} {service_id} {event_id}
-# {timestamp} {dashboard_url} {details[...]}  (dashboard_url and details need RENDER_API_KEY)
+# {timestamp} {time} {summary} {icon} {dashboard_url} {details[...]}  (details needs RENDER_API_KEY)
 
 defaults:
-  title: "[{service_name}] {type} {status}"
+  title: "{icon} {service_name}: {summary}"
   notify_type: info
 
 rules:
   - name: deploy-failed
-    match: { type: [build_ended, deploy_ended, pre_deploy_ended], status: failed }
+    match: { type: deploy_ended, status: failed }  # a failed build also ends the deploy
     tags: [alerts, deploys]
     notify_type: failure
 

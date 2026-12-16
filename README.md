@@ -77,7 +77,7 @@ All configuration comes from environment variables and files.
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/amalgamated-tools/render-apprise-router/main/schema/routing.schema.json
 defaults:
-  title: "[{service_name}] {type} {status}"
+  title: "{icon} {service_name}: {summary}"
   notify_type: info            # info | success | warning | failure
 
 rules:
@@ -103,11 +103,18 @@ rules:
 
   | Placeholder | Needs `RENDER_API_KEY` |
   |---|---|
-  | `{type}`, `{status}`, `{service_name}`, `{service_id}`, `{event_id}`, `{timestamp}` | no |
-  | `{dashboard_url}` | yes |
+  | `{type}`, `{status}`, `{service_name}`, `{service_id}`, `{event_id}`, `{timestamp}` (as Render sent them) | no |
+  | `{summary}`: a short phrase such as `deploy failed` | no |
+  | `{icon}`: ❌ for failures, ✅ for successes, ⚠️ for cancellations, ℹ️ otherwise | no |
+  | `{time}`: the timestamp as `2026-12-16 01:15 UTC` | no |
+  | `{dashboard_url}`: a link to the resource in the Render dashboard | no, but exact only with it* |
   | `{details[...]}` (e.g. `{details[fromInstances]}`) | yes |
 
-  A missing value renders as an empty string.
+  A missing value renders as an empty string. The default title is `{icon} {service_name}: {summary}`.
+
+  \* Without `RENDER_API_KEY`, service links use the web service path. That's right for web services, cron jobs, Postgres and Key Value, but the webhook doesn't say whether a `srv-` ID is a worker, private service or static site.
+
+  A failed build or pre-deploy step also sends a failed `deploy_ended`, so matching only `deploy_ended` gives one message per failed deploy.
 
 See [`examples/`](examples) for a full routing file and an Apprise config. [`schema/routing.schema.json`](schema/routing.schema.json) gives editors autocomplete and inline errors.
 
@@ -126,16 +133,16 @@ The server runs these checks at startup, and so does `render-apprise-router vali
 ```console
 $ render-apprise-router validate
 OK: 5 rules from examples/routing.yml, 2 targets from examples/apprise.yml
-  rule deploy-failed: {'type': ['build_ended', 'deploy_ended', 'pre_deploy_ended'], 'status': ['failed']} → ['alerts', 'deploys'] (failure)
+  rule deploy-failed: {'type': ['deploy_ended'], 'status': ['failed']} → ['alerts', 'deploys'] (failure)
   ...
 
 $ render-apprise-router simulate --type deploy_ended --status failed --service prod-api
 rule deploy-failed → tags ['alerts', 'deploys'] (failure)
   target ntfy://ntfy.sh/r...c/
-  title: [prod-api] deploy_ended failed
-  body:  Event: deploy_ended failed
-         Service: prod-api (srv-example)
-         ...
+  title: ❌ prod-api: deploy failed
+  body:  Service: prod-api (srv-example)
+         Time: 2026-01-01 00:00 UTC
+         https://dashboard.render.com/web/srv-example
 
 $ render-apprise-router send-test --tag alerts      # sends a real message
 ```

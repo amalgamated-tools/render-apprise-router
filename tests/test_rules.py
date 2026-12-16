@@ -48,7 +48,7 @@ def test_templates_render_and_blank_missing_values():
     r = Routing.model_validate(
         {"rules": [{"tags": ["x"], "title": "{service_name}: {type} {status}", "body": "a {details[fromInstances]} b\n{dashboard_url}"}]}
     )
-    route = r.route(ctx(status=None))[0]
+    route = r.route(ctx(status=None) | {"dashboard_url": ""})[0]
     assert route.title == "prod-api: deploy_ended"
     assert route.body == "a b"
     c = ctx() | {"details": {"fromInstances": 2}, "dashboard_url": "https://d/x"}
@@ -76,3 +76,37 @@ def test_invalid_routing_is_rejected(bad, message):
 
 def test_render_never_raises():
     assert render("{type!z}", {"type": "x"}) == "{type!z}"
+
+
+@pytest.mark.parametrize(
+    "ts,want",
+    [
+        ("2026-12-16T01:15:08.740966607Z", "2026-12-16 01:15 UTC"),
+        ("2026-12-16T01:15:07Z", "2026-12-16 01:15 UTC"),
+        ("2026-12-15T20:15:07-05:00", "2026-12-16 01:15 UTC"),
+        ("not a time", "not a time"),
+    ],
+)
+def test_format_time(ts, want):
+    from render_apprise_router.rules import format_time
+
+    assert format_time(ts) == want
+
+
+def test_default_message_is_readable():
+    from render_apprise_router.rules import event_context
+
+    c = event_context(
+        {
+            "type": "build_ended",
+            "timestamp": "2026-12-16T01:15:08.740966607Z",
+            "data": {"id": "evt-1", "serviceId": "srv-abc", "serviceName": "api", "status": "failed"},
+        }
+    )
+    assert c["summary"] == "build failed"
+    assert c["icon"] == "❌"
+    assert c["time"] == "2026-12-16 01:15 UTC"
+    assert c["dashboard_url"] == "https://dashboard.render.com/web/srv-abc"
+    assert event_context({"type": "deploy_ended", "data": {"status": "succeeded"}})["icon"] == "✅"
+    assert event_context({"type": "server_failed", "data": {}})["summary"] == "server failed"
+    assert event_context({"type": "postgres_unavailable", "data": {"serviceId": "dpg-x"}})["dashboard_url"].endswith("/d/dpg-x")

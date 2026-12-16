@@ -1,13 +1,13 @@
 # Built-in routing, used when neither ROUTING_PATH nor ROUTING_YAML is set.
 # Sends failures and outages to any Apprise URL tagged `alerts`.
 defaults:
-  title: "[{service_name}] {type} {status}"
+  title: "{icon} {service_name}: {summary}"
   notify_type: info
 
 rules:
   - name: failed-runs
     match:
-      type: [build_ended, deploy_ended, pre_deploy_ended, cron_job_run_ended, job_run_ended]
+      type: [deploy_ended, cron_job_run_ended, job_run_ended]  # a failed build or pre-deploy also ends the deploy
       status: failed
     tags: [alerts]
     notify_type: failure

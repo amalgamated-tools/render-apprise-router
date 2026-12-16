@@ -42,7 +42,7 @@ def test_failed_deploy_routes_to_right_targets(client, catcher):
     assert r.status_code == 202
     assert catcher.paths() == ["/deploys", "/firehose", "/oncall"]
     by_path = dict(catcher.received)
-    assert by_path["/oncall"]["title"] == "[prod-api] deploy_ended failed"
+    assert by_path["/oncall"]["title"] == "❌ prod-api: deploy failed"
     assert by_path["/oncall"]["type"] == "failure"
     assert "srv-abc" in by_path["/oncall"]["message"]
     assert by_path["/firehose"]["type"] == "info"

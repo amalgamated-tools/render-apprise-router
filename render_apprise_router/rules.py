@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import re
 import string
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -22,11 +23,20 @@ TEMPLATE_FIELDS = frozenset(
         "status",
         "dashboard_url",
         "details",
+        "summary",
+        "icon",
+        "time",
     }
 )
 
-DEFAULT_TITLE = "[{service_name}] {type} {status}"
-DEFAULT_BODY = "Event: {type} {status}\nService: {service_name} ({service_id})\nTime: {timestamp}\n{dashboard_url}"
+DEFAULT_TITLE = "{icon} {service_name}: {summary}"
+DEFAULT_BODY = "Service: {service_name} ({service_id})\nTime: {time}\n{dashboard_url}"
+
+# Dashboard paths by resource ID prefix, used when the Render API isn't available.
+# srv- IDs cover web services, workers, private services and static sites, and the
+# webhook doesn't say which; /web/ is right for web services. Set RENDER_API_KEY
+# for exact links to every type.
+_DASHBOARD_PATHS = {"srv-": "web", "crn-": "cron", "dpg-": "d", "red-": "r"}
 
 
 class NotifyType(str, Enum):
@@ -213,16 +223,58 @@ def render(template: str, ctx: dict[str, Any]) -> str:
     return "\n".join(line for line in lines if line.strip()).strip()
 
 
+def summarize(type_: str, status: str) -> str:
+    """A short phrase for an event: build_ended + failed → "build failed"."""
+    words = type_.removesuffix("_ended").replace("_", " ").strip()
+    return f"{words} {status}".strip() if status else words
+
+
+def icon_for(type_: str, status: str) -> str:
+    state = (status or type_).lower()
+    if "fail" in state or "unavailable" in state or "unhealthy" in state or "exhausted" in state:
+        return "❌"
+    if state in ("succeeded", "success", "live") or state.endswith("succeeded"):
+        return "✅"
+    if "cancel" in state or "stale" in state:
+        return "⚠️"
+    return "ℹ️"
+
+
+def format_time(timestamp: str) -> str:
+    """2026-12-16T01:15:08.740966607Z → 2026-12-16 01:15 UTC. Unparseable input is returned as is."""
+    # Render sends up to nanoseconds; Python parses at most microseconds.
+    trimmed = re.sub(r"(\.\d{6})\d+", r"\1", timestamp.strip()).replace("Z", "+00:00")
+    try:
+        when = datetime.fromisoformat(trimmed)
+    except ValueError:
+        return timestamp
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return when.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def dashboard_url_for(resource_id: str) -> str:
+    path = next((p for prefix, p in _DASHBOARD_PATHS.items() if resource_id.startswith(prefix)), None)
+    return f"https://dashboard.render.com/{path}/{resource_id}" if path else ""
+
+
 def event_context(payload: dict[str, Any]) -> dict[str, Any]:
     """Flatten a Render webhook payload into the template/matching context."""
     data = payload.get("data") or {}
+    type_ = payload.get("type", "") or ""
+    status = data.get("status", "") or ""
+    timestamp = payload.get("timestamp", "") or ""
+    service_id = data.get("serviceId", "") or ""
     return {
-        "type": payload.get("type", ""),
-        "timestamp": payload.get("timestamp", ""),
+        "type": type_,
+        "timestamp": timestamp,
         "event_id": data.get("id", ""),
-        "service_id": data.get("serviceId", ""),
+        "service_id": service_id,
         "service_name": data.get("serviceName", ""),
-        "status": data.get("status", ""),
-        "dashboard_url": "",
+        "status": status,
+        "dashboard_url": dashboard_url_for(service_id),
         "details": {},
+        "summary": summarize(type_, status),
+        "icon": icon_for(type_, status),
+        "time": format_time(timestamp),
     }

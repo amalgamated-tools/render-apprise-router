@@ -33,7 +33,7 @@ def test_simulate_prints_routes():
     r = run("simulate", "--type", "deploy_ended", "--status", "failed", "--service", "prod-api", env=env)
     assert r.returncode == 0, r.stderr
     assert "rule deploy-failed → tags ['alerts', 'deploys'] (failure)" in r.stdout
-    assert "title: [prod-api] deploy_ended failed" in r.stdout
+    assert "title: ❌ prod-api: deploy failed" in r.stdout
     r = run("simulate", "--type", "deploy_started", env=env)
     assert "no rule matched" in r.stdout
 

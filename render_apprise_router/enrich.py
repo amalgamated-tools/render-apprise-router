@@ -57,5 +57,6 @@ class Enricher:
             if isinstance(event.get("details"), dict):
                 ctx["details"] = event["details"]
         if ctx.get("service_id"):
-            ctx["dashboard_url"] = self._dashboard_url(ctx["service_id"])
+            # Keep the built-in URL if the API lookup fails.
+            ctx["dashboard_url"] = self._dashboard_url(ctx["service_id"]) or ctx.get("dashboard_url", "")
         return ctx

@@ -4,12 +4,12 @@
       "additionalProperties": false,
       "properties": {
         "title": {
-          "default": "[{service_name}] {type} {status}",
+          "default": "{icon} {service_name}: {summary}",
           "title": "Title",
           "type": "string"
         },
         "body": {
-          "default": "Event: {type} {status}\nService: {service_name} ({service_id})\nTime: {timestamp}\n{dashboard_url}",
+          "default": "Service: {service_name} ({service_id})\nTime: {time}\n{dashboard_url}",
           "title": "Body",
           "type": "string"
         },
